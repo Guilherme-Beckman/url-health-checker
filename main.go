@@ -1,15 +1,32 @@
 package main
 
-import "fmt"
+import (
+	"sync"
+
+	"github.com/guilherme-beckman/url-health-checker/url"
+)
 
 func main() {
+	jobsCh := make(chan string, 100)
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+
 	urls := []string{
-		"www.google.com",
-		"www.not-found.com",
-		"jjj.aaa.if",
+		"https://www.google.com",
+		"https://www.not-found.com",
+		"https://jjj.aaa.if",
 	}
 
-	for _, url := range urls {
-		fmt.Println(url)
-	}
+	go func() {
+		defer wg.Done()
+		url.UrlWorker(jobsCh)
+	}()
+
+	jobsCh <- urls[0]
+	jobsCh <- urls[1]
+	jobsCh <- urls[2]
+
+	close(jobsCh)
+	wg.Wait()
 }
