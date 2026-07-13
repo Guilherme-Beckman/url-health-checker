@@ -1,14 +1,12 @@
 package url
 
 import (
-	"fmt"
-
 	"github.com/guilherme-beckman/url-health-checker/checker"
 )
 
 // worker thhat receives strings
-func UrlWorker(urls <-chan string) {
+func UrlWorker(urls <-chan string, results chan<- checker.Result) {
 	for url := range urls {
-		fmt.Printf("%+v\n", checker.Check(url))
+		results <- checker.Check(url)
 	}
 }
