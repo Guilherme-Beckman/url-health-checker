@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"sync"
 
 	"github.com/guilherme-beckman/url-health-checker/checker"
@@ -10,7 +11,9 @@ import (
 )
 
 // quando main acaba, todas as go routines morrem
+
 func main() {
+	defaultClient := &http.Client{}
 	jobsCh := make(chan string)
 	resutlCh := make(chan checker.Result)
 
@@ -21,7 +24,7 @@ func main() {
 
 	urls := reader.Read("valid_urls.txt")
 
-	N := len(urls)
+	N := 500
 
 	wg.Add(N)
 	for range N {
@@ -30,7 +33,7 @@ func main() {
 			// subtrair do contador
 			// mesma variavel de main capturada por closure
 			defer wg.Done()
-			url.UrlWorker(jobsCh, resutlCh)
+			url.UrlWorker(jobsCh, resutlCh, defaultClient)
 		}()
 	}
 
@@ -40,7 +43,6 @@ func main() {
 	}()
 
 	for i := range len(urls) {
-		fmt.Println(urls[i])
 		jobsCh <- urls[i]
 	}
 

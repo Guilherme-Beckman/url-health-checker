@@ -1,19 +1,32 @@
+// Package checker
 package checker
 
 import (
+	"context"
 	"net/http"
 	"time"
 )
 
-func Check(url string) Result {
+func Check(ctx context.Context, url string, timeout time.Duration, client *http.Client) Result {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+
+	defer cancel()
+
 	result := Result{}
 	result.URL = url
 
 	start := time.Now()
 
 	// resp can be nil
-	resp, err := http.Get(url)
+	reqP, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		result.TimeElapsed = time.Now().Sub(start)
+		result.Err = err
+		return result
+	}
+	resP, err := client.Do(reqP)
 
+	//resP.Body.Close()
 	t := time.Now()
 
 	result.TimeElapsed = t.Sub(start)
@@ -22,9 +35,9 @@ func Check(url string) Result {
 		result.Err = err
 		return result
 	}
+	defer resP.Body.Close()
 
-	defer resp.Body.Close()
-	result.Code = uint(resp.StatusCode)
+	result.Code = uint(resP.StatusCode)
 
 	return result
 }
